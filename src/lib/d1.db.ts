@@ -1,6 +1,7 @@
-/* eslint-disable no-console, @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion */
+/* eslint-disable no-console, @typescript-eslint/no-explicit-any */
 
 import { AdminConfig } from './admin.types';
+import { getCloudflareBinding } from './cloudflare-env';
 import {
   Favorite,
   Following,
@@ -36,14 +37,17 @@ interface D1Result<T = any> {
 
 // 获取 D1 数据库绑定
 function getD1Database(): D1Database {
-  // 在 Cloudflare Pages 环境中，D1 数据库通过环境变量绑定
-  if (typeof process !== 'undefined' && process.env) {
-    return (process.env as any).DB as D1Database;
+  // Cloudflare Workers（OpenNext）中 D1 是对象绑定，位于 Cloudflare context
+  // 的 env 中；process.env 只有文本/密钥变量，取不到 DB。
+  const db = getCloudflareBinding<D1Database>('DB');
+
+  if (db && typeof (db as any).prepare === 'function') {
+    return db;
   }
 
-  // 在浏览器环境中，D1 不可用
+  // 在浏览器或未绑定 D1 的环境中，D1 不可用
   throw new Error(
-    'D1 database is only available in Cloudflare Pages environment'
+    'D1 binding (DB) 不可用：请在 Cloudflare Workers 中绑定 D1 数据库（binding 名称需为 DB）'
   );
 }
 
@@ -491,9 +495,7 @@ export class D1Storage implements IStorage {
       .run();
   }
 
-  async getAllFollowings(
-    userName: string
-  ): Promise<Record<string, Following>> {
+  async getAllFollowings(userName: string): Promise<Record<string, Following>> {
     const userId = await this.getUserId(userName);
     if (!userId) return {};
 
@@ -746,9 +748,7 @@ export class D1Storage implements IStorage {
   // ---------- “今日新更” ----------
   // 说明：D1 使用 today_updated 表，每个用户一行，整份记录以 JSON 文本存储，
   // 与 redis/upstash 的“固定 key 存 JSON”语义保持一致。
-  async getTodayUpdated(
-    userName: string
-  ): Promise<TodayUpdatedRecord | null> {
+  async getTodayUpdated(userName: string): Promise<TodayUpdatedRecord | null> {
     const userId = await this.getUserId(userName);
     if (!userId) return null;
 

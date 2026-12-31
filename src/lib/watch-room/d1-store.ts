@@ -10,6 +10,7 @@ import {
   RoomSyncMode,
   WatchRoom,
 } from './types';
+import { getCloudflareBinding } from '../cloudflare-env';
 
 /**
  * Cloudflare D1 房间存储（大房间优化版）。
@@ -73,15 +74,11 @@ export class D1RoomStore implements RoomStore {
   private db: D1DatabaseLike;
 
   constructor(db?: D1DatabaseLike) {
-    const resolved =
-      db ??
-      ((typeof process !== 'undefined' && process.env
-        ? (process.env as any).DB
-        : undefined) as D1DatabaseLike | undefined);
+    const resolved = db ?? getCloudflareBinding<D1DatabaseLike>('DB');
 
     if (!resolved || typeof resolved.prepare !== 'function') {
       throw new Error(
-        'D1 binding (DB) 不可用：请在 Cloudflare Pages 中绑定 D1 数据库'
+        'D1 binding (DB) 不可用：请在 Cloudflare Workers 中绑定 D1 数据库（binding 名称需为 DB）'
       );
     }
     this.db = resolved;

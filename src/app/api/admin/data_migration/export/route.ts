@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { deflate } from 'pako';
 
 import { getAuthInfoFromCookie } from '@/lib/auth';
+import { getCloudflareBinding } from '@/lib/cloudflare-env';
 import { SimpleCrypto } from '@/lib/crypto';
 import { db } from '@/lib/db';
 import { CURRENT_VERSION } from '@/lib/version';
@@ -258,7 +259,7 @@ async function getUserPassword(username: string): Promise<string | null> {
 
     // D1 数据库存储
     if (storageType === 'd1') {
-      const d1Db = (process.env as any).DB;
+      const d1Db = getCloudflareBinding<any>('DB');
       if (d1Db) {
         const result = (await d1Db
           .prepare('SELECT password FROM users WHERE username = ?')

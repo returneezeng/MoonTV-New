@@ -12,6 +12,7 @@ import {
   RoomMember,
   WatchRoom,
 } from './types';
+import { getCloudflareBinding } from '../cloudflare-env';
 
 /**
  * 房间存储抽象（大房间优化版）。
@@ -572,9 +573,9 @@ export function getRoomStore(): RoomStore {
     cachedStore = new UpstashRoomStore(url, token);
     cachedKind = 'upstash';
   } else {
-    // Cloudflare Pages 把 D1 binding 注入为 process.env.DB，
-    // 与 src/lib/d1.db.ts 的 getD1Database() 取法完全一致。
-    const d1Binding = (process.env as any)?.DB;
+    // 与 src/lib/d1.db.ts 的 getD1Database() 取法完全一致：
+    // OpenNext Workers 从 Cloudflare context 取，Pages/Node 回退 process.env。
+    const d1Binding = getCloudflareBinding<any>('DB');
     if (d1Binding && typeof d1Binding.prepare === 'function') {
       try {
         cachedStore = new D1RoomStore(d1Binding);
