@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/ban-types */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 /**
  * 官方插件在 config({ fontSize }) 时会 reset()，把正在飞的弹幕全部清掉重排。
@@ -296,7 +296,7 @@ function patchDanmukuConfig(danmuku: Record<string, any>) {
     // 复刻官方 load() 的 reset 分支：传数组给原实现时它不会自动清空
     try {
       danmuku.reset?.();
-    } catch (_) {
+    } catch {
       // ignore
     }
     danmuku.queue = [];
@@ -528,7 +528,7 @@ export function wrapArtplayerPluginDanmuku(factory: any) {
 
     const originalBind = Function.prototype.bind;
     Function.prototype.bind = function patchedBind(
-      this: Function,
+      this: (...args: any[]) => any,
       thisArg: any,
       ...boundArgs: any[]
     ) {
