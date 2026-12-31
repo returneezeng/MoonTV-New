@@ -1,7 +1,13 @@
 'use client';
 
-import { usePathname, useSearchParams } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 
 interface NavigationLoadingContextType {
   isLoading: boolean;
@@ -21,10 +27,13 @@ const NavigationLoadingContext = createContext<NavigationLoadingContextType>({
 
 export const useNavigationLoading = () => useContext(NavigationLoadingContext);
 
-export function NavigationLoadingProvider({ children }: { children: React.ReactNode }) {
+export function NavigationLoadingProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [isLoading, setIsLoading] = useState(false);
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const startLoading = useCallback(() => {
     setIsLoading(true);
@@ -42,12 +51,13 @@ export function NavigationLoadingProvider({ children }: { children: React.ReactN
     }, 300); // 给一个短暂延迟确保页面已经渲染
 
     return () => clearTimeout(timer);
-  }, [pathname, searchParams]);
+  }, [pathname]);
 
   return (
-    <NavigationLoadingContext.Provider value={{ isLoading, startLoading, stopLoading }}>
+    <NavigationLoadingContext.Provider
+      value={{ isLoading, startLoading, stopLoading }}
+    >
       {children}
     </NavigationLoadingContext.Provider>
   );
 }
-
