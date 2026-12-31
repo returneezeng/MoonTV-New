@@ -8,8 +8,6 @@ import { SimpleCrypto } from '@/lib/crypto';
 import { db } from '@/lib/db';
 import { CURRENT_VERSION } from '@/lib/version';
 
-export const runtime = 'edge';
-
 // pako 的 gzip 是同步的，不需要 promisify
 
 // 将对象编码为 SSE 事件文本
@@ -36,7 +34,10 @@ export async function POST(req: NextRequest) {
 
     // 检查用户权限（只有站长可以导出数据）
     if (authInfo.username !== process.env.USERNAME) {
-      return NextResponse.json({ error: '权限不足，只有站长可以导出数据' }, { status: 401 });
+      return NextResponse.json(
+        { error: '权限不足，只有站长可以导出数据' },
+        { status: 401 }
+      );
     }
 
     const config = await db.getAdminConfig();
@@ -58,8 +59,8 @@ export async function POST(req: NextRequest) {
         // 管理员配置
         adminConfig: config,
         // 所有用户数据
-        userData: {} as { [username: string]: any }
-      }
+        userData: {} as { [username: string]: any },
+      },
     };
 
     // 站长用户名（用于导出其密码等）
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
         const send = (data: any) => {
           try {
             controller.enqueue(encoder.encode(encodeSSE(data)));
-          } catch (err) {
+          } catch {
             // 客户端断开时忽略
           }
         };
@@ -113,7 +114,7 @@ export async function POST(req: NextRequest) {
               todayUpdated,
               searchHistory,
               skipConfigs,
-              userPassword
+              userPassword,
             ] = await Promise.all([
               db.getAllPlayRecords(username),
               db.getAllFavorites(username),
@@ -121,7 +122,7 @@ export async function POST(req: NextRequest) {
               db.getTodayUpdated(username),
               db.getSearchHistory(username),
               db.getAllSkipConfigs(username),
-              getUserPassword(username)
+              getUserPassword(username),
             ]);
 
             // 记录各类型条数用于日志展示
@@ -129,7 +130,9 @@ export async function POST(req: NextRequest) {
             const playCount = Object.keys(playRecords || {}).length;
             const favCount = Object.keys(favorites || {}).length;
             const folCount = Object.keys(followings || {}).length;
-            const searchCount = Array.isArray(searchHistory) ? searchHistory.length : 0;
+            const searchCount = Array.isArray(searchHistory)
+              ? searchHistory.length
+              : 0;
             const skipCount = Object.keys(skipConfigs || {}).length;
             if (playCount) counts.push(`播放记录${playCount}`);
             if (favCount) counts.push(`收藏${favCount}`);
@@ -139,7 +142,9 @@ export async function POST(req: NextRequest) {
             if (skipCount) counts.push(`跳过配置${skipCount}`);
             send({
               type: 'detail',
-              message: `用户 ${username}: ${counts.length ? counts.join('、') : '无数据'}`,
+              message: `用户 ${username}: ${
+                counts.length ? counts.join('、') : '无数据'
+              }`,
               percent,
             });
 
@@ -157,15 +162,20 @@ export async function POST(req: NextRequest) {
               // 跳过片头片尾配置
               skipConfigs,
               // 用户密码
-              password: userPassword
+              password: userPassword,
             };
           }
 
           // 覆盖站长密码
-          exportData.data.userData[adminUsername].password = process.env.PASSWORD as string;
+          exportData.data.userData[adminUsername].password = process.env
+            .PASSWORD as string;
 
           // 阶段 3：压缩并加密
-          send({ type: 'stage', message: '正在压缩并加密数据...', percent: 92 });
+          send({
+            type: 'stage',
+            message: '正在压缩并加密数据...',
+            percent: 92,
+          });
 
           // 将数据转换为JSON字符串
           const jsonData = JSON.stringify(exportData);
@@ -174,12 +184,23 @@ export async function POST(req: NextRequest) {
           const compressedData = deflate(jsonData);
 
           // 使用提供的密码加密压缩后的数据
-          const compressedBase64 = Buffer.from(compressedData).toString('base64');
-          const encryptedData = SimpleCrypto.encrypt(compressedBase64, password);
+          const compressedBase64 =
+            Buffer.from(compressedData).toString('base64');
+          const encryptedData = SimpleCrypto.encrypt(
+            compressedBase64,
+            password
+          );
 
           // 生成文件名
           const now = new Date();
-          const timestamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+          const timestamp = `${now.getFullYear()}${String(
+            now.getMonth() + 1
+          ).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(
+            now.getHours()
+          ).padStart(2, '0')}${String(now.getMinutes()).padStart(
+            2,
+            '0'
+          )}${String(now.getSeconds()).padStart(2, '0')}`;
           const filename = `moontv-backup-${timestamp}.dat`;
 
           // 阶段 4：分块推送加密后的文件数据（base64 字符串）
@@ -234,20 +255,20 @@ export async function POST(req: NextRequest) {
 async function getUserPassword(username: string): Promise<string | null> {
   try {
     const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-    
+
     // D1 数据库存储
     if (storageType === 'd1') {
       const d1Db = (process.env as any).DB;
       if (d1Db) {
-        const result = await d1Db
+        const result = (await d1Db
           .prepare('SELECT password FROM users WHERE username = ?')
           .bind(username)
-          .first() as { password: string } | null;
+          .first()) as { password: string } | null;
         return result?.password || null;
       }
       return null;
     }
-    
+
     // Redis/Upstash 存储
     const storage = (db as any).storage;
     if (storage && typeof storage.client?.get === 'function') {
@@ -255,7 +276,7 @@ async function getUserPassword(username: string): Promise<string | null> {
       const password = await storage.client.get(passwordKey);
       return password;
     }
-    
+
     return null;
   } catch (error) {
     console.error(`获取用户 ${username} 密码失败:`, error);

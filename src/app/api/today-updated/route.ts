@@ -7,8 +7,6 @@ import { getConfig } from '@/lib/config';
 import { db } from '@/lib/db';
 import { TodayUpdatedItem, TodayUpdatedRecord } from '@/lib/types';
 
-export const runtime = 'edge';
-
 type UnknownRecord = Record<string, unknown>;
 
 function isRecord(value: unknown): value is UnknownRecord {

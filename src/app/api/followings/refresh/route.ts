@@ -8,8 +8,6 @@ import { db } from '@/lib/db';
 import { fetchVideoDetail } from '@/lib/fetchVideoDetail';
 import { Following } from '@/lib/types';
 
-export const runtime = 'edge';
-
 interface DetailResult {
   following: Following | null;
   reason?: string;
@@ -48,9 +46,7 @@ export async function POST(request: NextRequest) {
 
     const config = await getConfig();
     if (config.UserConfig.Users) {
-      const user = config.UserConfig.Users.find(
-        (u) => u.username === username
-      );
+      const user = config.UserConfig.Users.find((u) => u.username === username);
       if (user && user.banned) {
         return NextResponse.json({ error: '用户已被封禁' }, { status: 401 });
       }
@@ -110,8 +106,7 @@ export async function POST(request: NextRequest) {
           })
           .catch((err) => {
             console.error(`获取视频详情失败 (${source}+${id}):`, err);
-            const msg =
-              err instanceof Error ? err.message : String(err || '');
+            const msg = err instanceof Error ? err.message : String(err || '');
             return {
               following: null,
               reason: msg || '获取详情失败',
@@ -138,7 +133,7 @@ export async function POST(request: NextRequest) {
             }
             controller.enqueue(data);
             return true;
-          } catch (error) {
+          } catch {
             // 流已关闭或客户端断开，静默处理，避免 uncaughtException
             streamClosed = true;
             return false;
@@ -312,7 +307,9 @@ export async function POST(request: NextRequest) {
 
       cancel() {
         streamClosed = true;
-        console.log('Client disconnected, cancelling followings refresh stream');
+        console.log(
+          'Client disconnected, cancelling followings refresh stream'
+        );
       },
     });
 

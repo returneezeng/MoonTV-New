@@ -2,8 +2,6 @@ import { NextResponse } from 'next/server';
 
 import { getConfig } from '@/lib/config';
 
-export const runtime = 'edge';
-
 interface BangumiCalendarItem {
   id: number;
   name: string;

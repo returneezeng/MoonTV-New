@@ -7,11 +7,8 @@ import { matchesFullSearchTitle } from '@/lib/search-title';
 import { SearchResult } from '@/lib/types';
 import { yellowWords } from '@/lib/yellow';
 
-export const runtime = 'edge';
-
 // OrionTV 兼容接口（JSON 非流式）
 export async function GET(request: NextRequest) {
-
   // 检查是否为本地存储模式
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
   const isLocalStorage = storageType === 'localstorage';
@@ -105,7 +102,7 @@ export async function GET(request: NextRequest) {
         },
       }
     );
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       {
         error: '搜索失败',

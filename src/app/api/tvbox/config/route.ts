@@ -5,8 +5,6 @@ import { NextResponse } from 'next/server';
 import { getAvailableApiSites, getCacheTime, getConfig } from '@/lib/config';
 import { getRequestOrigin } from '@/lib/request-origin';
 
-export const runtime = 'edge';
-
 /**
  * TVBox 配置接口
  * 参考常见 TVBox JSON 结构，最小可用字段：sites
@@ -15,22 +13,23 @@ export const runtime = 'edge';
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
-    let inputPassword = url.searchParams.get('pwd') || url.searchParams.get('password') || '';
+    let inputPassword =
+      url.searchParams.get('pwd') || url.searchParams.get('password') || '';
     const un = url.searchParams.get('un') || '';
-    
+
     const adminConfig = await getConfig();
     const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';
-    
+
     // 本地存储模式下 un 参数可以为空
     if (storageType !== 'localstorage' && !un.trim()) {
       return NextResponse.json({ error: '缺少参数 un' }, { status: 400 });
     }
-    
+
     let username = '';
     if (un.trim()) {
       try {
         username = Buffer.from(un, 'base64').toString('utf8');
-      } catch (e) {
+      } catch {
         return NextResponse.json({ error: '参数 un 非法' }, { status: 400 });
       }
     }
@@ -39,14 +38,16 @@ export async function GET(request: Request) {
     if (storageType === 'localstorage' && !inputPassword) {
       inputPassword = process.env.PASSWORD || '';
     }
-    const enabled = storageType === 'localstorage'
-      ? (process.env.TVBOX_ENABLED == null
+    const enabled =
+      storageType === 'localstorage'
+        ? process.env.TVBOX_ENABLED == null
           ? true
-          : String(process.env.TVBOX_ENABLED).toLowerCase() === 'true')
-      : adminConfig.SiteConfig.TVBoxEnabled === true;
-    const password = storageType === 'localstorage'
-      ? (process.env.PASSWORD || '')
-      : (adminConfig.SiteConfig.TVBoxPassword || '');
+          : String(process.env.TVBOX_ENABLED).toLowerCase() === 'true'
+        : adminConfig.SiteConfig.TVBoxEnabled === true;
+    const password =
+      storageType === 'localstorage'
+        ? process.env.PASSWORD || ''
+        : adminConfig.SiteConfig.TVBoxPassword || '';
 
     if (!enabled) {
       return NextResponse.json({ error: 'TVBox 接口未开启' }, { status: 403 });
@@ -96,11 +97,12 @@ export async function GET(request: Request) {
         'Cache-Control': `public, max-age=${cacheTime}, s-maxage=0`,
       },
     });
-  } catch (e) {
-    return NextResponse.json({ sites: [], parses: [], lives: [], ads: [] }, {
-      status: 500,
-    });
+  } catch {
+    return NextResponse.json(
+      { sites: [], parses: [], lives: [], ads: [] },
+      {
+        status: 500,
+      }
+    );
   }
 }
-
-

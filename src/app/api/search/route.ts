@@ -13,8 +13,6 @@ import {
 import { searchFromApiStream } from '@/lib/downstream';
 import { yellowWords } from '@/lib/yellow';
 
-export const runtime = 'edge';
-
 export async function GET(request: NextRequest) {
   // 检查是否为本地存储模式
   const storageType = process.env.NEXT_PUBLIC_STORAGE_TYPE || 'localstorage';

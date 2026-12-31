@@ -2,8 +2,6 @@ import { NextResponse } from 'next/server';
 
 import { fetchMediaUrl, validateMediaUrl } from '@/lib/url-guard';
 
-export const runtime = 'edge';
-
 // OrionTV 兼容接口
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -72,7 +70,7 @@ export async function GET(request: Request) {
       status: 200,
       headers,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: 'Error fetching image' },
       { status: 500 }

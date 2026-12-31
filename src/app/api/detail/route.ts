@@ -6,8 +6,6 @@ import { getAvailableApiSites, getCacheTime } from '@/lib/config';
 import { fetchDoubanData } from '@/lib/douban';
 import { getDetailFromApi, searchFromApiStream } from '@/lib/downstream';
 
-export const runtime = 'edge';
-
 function buildCacheHeaders(cacheTime: number) {
   return {
     'Cache-Control': `public, max-age=${cacheTime}, s-maxage=${cacheTime}`,

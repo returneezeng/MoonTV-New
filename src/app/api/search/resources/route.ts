@@ -3,8 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthInfoFromCookie } from '@/lib/auth';
 import { getAvailableApiSites, getCacheTime } from '@/lib/config';
 
-export const runtime = 'edge';
-
 // OrionTV 兼容接口
 export async function GET(request: NextRequest) {
   try {
@@ -21,7 +19,7 @@ export async function GET(request: NextRequest) {
         'Netlify-Vary': 'query',
       },
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: '获取资源失败' }, { status: 500 });
   }
 }

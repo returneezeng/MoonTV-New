@@ -19,8 +19,6 @@ import SubscriptionAutoUpdate from '../components/SubscriptionAutoUpdate';
 import { ThemeProvider } from '../components/ThemeProvider';
 import UserOnlineUpdate from '../components/UserOnlineUpdate';
 
-export const runtime = 'edge';
-
 const inter = Inter({ subsets: ['latin'] });
 
 // 动态生成 metadata，支持配置更新后的标题变化

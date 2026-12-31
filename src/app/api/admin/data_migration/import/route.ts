@@ -8,8 +8,6 @@ import { configSelfCheck, setCachedConfig } from '@/lib/config';
 import { SimpleCrypto } from '@/lib/crypto';
 import { db } from '@/lib/db';
 
-export const runtime = 'edge';
-
 // pako 的 gunzip 是同步的，不需要 promisify
 
 // 分批并行执行写入任务，控制并发度以提升导入速度，同时避免一次性发起过多请求
@@ -82,7 +80,10 @@ export async function POST(req: NextRequest) {
 
   // 检查用户权限（只有站长可以导入数据）
   if (authInfo.username !== process.env.USERNAME) {
-    return NextResponse.json({ error: '权限不足，只有站长可以导入数据' }, { status: 401 });
+    return NextResponse.json(
+      { error: '权限不足，只有站长可以导入数据' },
+      { status: 401 }
+    );
   }
 
   // 解析表单数据
@@ -105,8 +106,11 @@ export async function POST(req: NextRequest) {
   let decryptedData: string;
   try {
     decryptedData = SimpleCrypto.decrypt(encryptedData, password);
-  } catch (error) {
-    return NextResponse.json({ error: '解密失败，请检查密码是否正确' }, { status: 400 });
+  } catch {
+    return NextResponse.json(
+      { error: '解密失败，请检查密码是否正确' },
+      { status: 400 }
+    );
   }
 
   // 解压缩数据
@@ -118,12 +122,16 @@ export async function POST(req: NextRequest) {
   let importData: any;
   try {
     importData = JSON.parse(decompressedData);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: '备份文件格式错误' }, { status: 400 });
   }
 
   // 验证数据格式
-  if (!importData.data || !importData.data.adminConfig || !importData.data.userData) {
+  if (
+    !importData.data ||
+    !importData.data.adminConfig ||
+    !importData.data.userData
+  ) {
     return NextResponse.json({ error: '备份文件格式无效' }, { status: 400 });
   }
 
@@ -146,7 +154,7 @@ export async function POST(req: NextRequest) {
       const send = (data: any) => {
         try {
           controller.enqueue(encoder.encode(encodeSSE(data)));
-        } catch (err) {
+        } catch {
           // 客户端断开时忽略
         }
       };
@@ -158,7 +166,10 @@ export async function POST(req: NextRequest) {
       const sendProgress = (dataType: string, done: number, total: number) => {
         const percent =
           totalRecords > 0
-            ? Math.min(100, Math.round(((processedRecords + done) / totalRecords) * 100))
+            ? Math.min(
+                100,
+                Math.round(((processedRecords + done) / totalRecords) * 100)
+              )
             : 0;
         send({
           type: 'progress',
@@ -177,7 +188,9 @@ export async function POST(req: NextRequest) {
 
         // 阶段 2：导入管理员配置
         send({ type: 'stage', message: '正在导入管理员配置...', percent: 2 });
-        importData.data.adminConfig = configSelfCheck(importData.data.adminConfig);
+        importData.data.adminConfig = configSelfCheck(
+          importData.data.adminConfig
+        );
         await db.saveAdminConfig(importData.data.adminConfig);
         await setCachedConfig(importData.data.adminConfig);
 
@@ -223,7 +236,11 @@ export async function POST(req: NextRequest) {
                 entries,
                 BATCH_SIZE,
                 async ([key, record]) => {
-                  await (db as any).storage.setPlayRecord(username, key, record);
+                  await (db as any).storage.setPlayRecord(
+                    username,
+                    key,
+                    record
+                  );
                 },
                 (done) => {
                   sendProgress('播放记录', done, entries.length);
@@ -254,7 +271,11 @@ export async function POST(req: NextRequest) {
                 entries,
                 BATCH_SIZE,
                 async ([key, favorite]) => {
-                  await (db as any).storage.setFavorite(username, key, favorite);
+                  await (db as any).storage.setFavorite(
+                    username,
+                    key,
+                    favorite
+                  );
                 },
                 (done) => {
                   sendProgress('收藏夹', done, entries.length);
@@ -289,7 +310,12 @@ export async function POST(req: NextRequest) {
                 BATCH_SIZE,
                 async ([key, following]) => {
                   const [source, id] = key.split('+');
-                  await db.saveFollowing(username, source, id, following as any);
+                  await db.saveFollowing(
+                    username,
+                    source,
+                    id,
+                    following as any
+                  );
                 },
                 (done) => {
                   sendProgress('追更', done, entries.length);
@@ -306,8 +332,15 @@ export async function POST(req: NextRequest) {
             if (!todayUpdated.date) {
               todayUpdated.date = new Date().toISOString().slice(0, 10);
             }
-            send({ type: 'detail', message: `导入今日新更 (date=${todayUpdated.date})...`, dataType: '今日新更' });
-            const batched = await db.batchImportTodayUpdated(username, todayUpdated);
+            send({
+              type: 'detail',
+              message: `导入今日新更 (date=${todayUpdated.date})...`,
+              dataType: '今日新更',
+            });
+            const batched = await db.batchImportTodayUpdated(
+              username,
+              todayUpdated
+            );
             if (!batched) {
               await db.setTodayUpdated(username, todayUpdated);
             }
@@ -333,7 +366,8 @@ export async function POST(req: NextRequest) {
             );
             if (!batched) {
               let historyDone = 0;
-              for (const keyword of history.reverse()) { // 反转以保持顺序
+              for (const keyword of history.reverse()) {
+                // 反转以保持顺序
                 await db.addSearchHistory(username, keyword);
                 historyDone++;
                 sendProgress('搜索历史', historyDone, history.length);
@@ -367,7 +401,12 @@ export async function POST(req: NextRequest) {
                 BATCH_SIZE,
                 async ([key, skipConfig]) => {
                   const [source, id] = key.split('+');
-                  await db.setSkipConfig(username, source, id, skipConfig as any);
+                  await db.setSkipConfig(
+                    username,
+                    source,
+                    id,
+                    skipConfig as any
+                  );
                 },
                 (done) => {
                   sendProgress('跳过配置', done, entries.length);
@@ -386,7 +425,10 @@ export async function POST(req: NextRequest) {
           message: '数据导入成功',
           importedUsers: TOTAL_USERS,
           timestamp: importData.timestamp,
-          serverVersion: typeof importData.serverVersion === 'string' ? importData.serverVersion : '未知版本',
+          serverVersion:
+            typeof importData.serverVersion === 'string'
+              ? importData.serverVersion
+              : '未知版本',
           percent: 100,
         });
         controller.close();

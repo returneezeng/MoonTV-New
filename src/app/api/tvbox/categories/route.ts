@@ -2,8 +2,6 @@ import { NextResponse } from 'next/server';
 
 import { getCacheTime, getConfig } from '@/lib/config';
 
-export const runtime = 'edge';
-
 type UnknownRecord = Record<string, unknown>;
 
 function asRecord(value: unknown): UnknownRecord | null {
@@ -168,7 +166,7 @@ export async function GET(request: Request) {
         },
       }
     );
-  } catch (e) {
+  } catch {
     return NextResponse.json(
       { code: 0, msg: 'error', class: [], list: [] },
       { status: 500 }
