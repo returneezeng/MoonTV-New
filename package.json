@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "pnpm gen:manifest && pnpm gen:runtime && next dev --turbopack -H 0.0.0.0",
-    "build": "pnpm gen:manifest && pnpm gen:runtime && next build && pnpm restore:sw",
+    "build": "node scripts/build.js",
+    "build:next": "pnpm gen:manifest && pnpm gen:runtime && next build && pnpm restore:sw",
+    "build:cf": "opennextjs-cloudflare build",
     "start": "next start",
     "lint": "next lint",
     "lint:fix": "eslint src --fix && pnpm format",
